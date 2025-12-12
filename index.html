@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Case Converter</title>
+    <style>
+        /* --- CSS Variables & Reset --- */
+        :root {
+            --primary-color: #FF4500; /* Orange Red */
+            --primary-hover: #e03e00;
+            --active-color: #ff0000;  /* Pure Red for Active State */
+            --font-color: #000000;    /* Black */
+            --bg-color: #f4f4f9;
+            --card-bg: #ffffff;
+            --border-radius: 12px;
+            --transition-speed: 0.3s;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--font-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* --- Main Card UI --- */
+        .container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 900px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            animation: fadeIn 0.8s ease-out;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            position: relative;
+        }
+
+        /* --- Header --- */
+        header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            border-left: 5px solid var(--primary-color);
+            padding-left: 15px;
+        }
+        header p {
+            color: #555;
+            font-size: 0.95rem;
+            padding-left: 20px;
+        }
+
+        /* --- Input/Output Areas --- */
+        .editor-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        @media(min-width: 768px) {
+            .editor-section {
+                flex-direction: row;
+            }
+        }
+
+        .text-box-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: var(--border-radius);
+            font-family: 'Courier New', Courier, monospace; 
+            font-size: 1rem;
+            resize: vertical;
+            transition: border-color var(--transition-speed);
+            outline: none;
+            color: var(--font-color);
+        }
+
+        textarea:focus {
+            border-color: var(--primary-color);
+        }
+
+        /* --- Controls Area --- */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 10px;
+            padding: 10px 0;
+            border-top: 1px solid #eee;
+            border-bottom: 1px solid #eee;
+        }
+
+        /* --- Buttons --- */
+        button {
+            background-color: var(--primary-color);
+            color: white; 
+            border: none;
+            padding: 12px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 5px rgba(255, 69, 0, 0.3);
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(255, 69, 0, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Highlighting Active Button (Requirement 4) */
+        button.active {
+            background-color: var(--active-color) !important;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.3);
+            border: 2px solid #8b0000;
+        }
+
+        /* Secondary actions (Copy/Download) */
+        .utility-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 2px solid var(--primary-color);
+            color: var(--font-color);
+            box-shadow: none;
+        }
+
+        .btn-outline:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .stats {
+            font-size: 0.8rem;
+            color: #666;
+            text-align: right;
+            margin-top: -5px;
+        }
+
+        /* --- Toast Notification --- */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 5px;
+            padding: 16px;
+            position: fixed;
+            z-index: 100;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+
+        /* --- Modal (Requirement 1) --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 50;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal {
+            background: #fff;
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: fadeIn 0.3s;
+        }
+
+        .modal h2 { margin-bottom: 1rem; color: var(--primary-color); }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 5px; }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        /* --- Animation Keyframes --- */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Text Case Converter</h1>
+        <p>Transform your text formatting instantly. Secure & Local.</p>
+    </header>
+
+    <div class="editor-section">
+        <!-- Input Section -->
+        <div class="text-box-wrapper">
+            <label for="TextInput">Input Text</label>
+            <textarea id="TextInput" placeholder="Type or paste your text here..."></textarea>
+            <div class="stats" id="charCount">0 characters</div>
+        </div>
+    </div>
+
+    <!-- Conversion Controls -->
+    <label>Basic Conversion</label>
+    <div class="controls">
+        <button onclick="convert('uppercase', this)">UPPERCASE</button>
+        <button onclick="convert('lowercase', this)">lowercase</button>
+        <button onclick="convert('title', this)">Title Case</button>
+        <button onclick="convert('sentence', this)">Sentence case</button>
+    </div>
+
+    <label>Developer Formats</label>
+    <div class="controls">
+        <button onclick="convert('camel', this)">camelCase</button>
+        <button onclick="convert('pascal', this)">PascalCase</button>
+        <button onclick="convert('snake', this)">snake_case</button>
+        <button onclick="convert('kebab', this)">kebab-case</button>
+    </div>
+
+    <!-- Output Section -->
+    <div class="text-box-wrapper">
+        <label for="TextOutput">Result</label>
+        <textarea id="TextOutput" placeholder="Your converted text will appear here..."></textarea>
+    </div>
+
+    <!-- Utility Actions -->
+    <div class="utility-actions">
+        <!-- Requirement 1 Button -->
+        <button class="btn-outline" onclick="openModal()">Custom Format</button>
+        <button class="btn-outline" onclick="clearAll()">Clear All</button>
+        
+        <!-- Requirement 2 Button -->
+        <button onclick="downloadText()">Download .txt</button>
+        
+        <!-- Requirement 3 Button -->
+        <button onclick="copyToClipboard()">Copy to Clipboard</button>
+    </div>
+</div>
+
+<!-- Custom Format Modal -->
+<div class="modal-overlay" id="customModal">
+    <div class="modal">
+        <h2>Custom Formatting</h2>
+        <p style="font-size:0.9rem; color:#666; margin-bottom:15px;">
+            Define a rule. E.g., If trigger is "1.0", make the next word uppercase.
+        </p>
+        
+        <div class="form-group">
+            <label>Trigger (Symbol, Number, Letter)</label>
+            <input type="text" id="ruleTrigger" placeholder="e.g. 1.0 or @ or #">
+        </div>
+
+        <div class="form-group">
+            <label>Apply to</label>
+            <select id="ruleScope">
+                <option value="nextChar">Next Character</option>
+                <option value="nextWord">Next Word</option>
+                <option value="currentWord">The Trigger Word Itself</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Action</label>
+            <select id="ruleAction">
+                <option value="upper">Uppercase</option>
+                <option value="lower">Lowercase</option>
+            </select>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn-outline" onclick="closeModal()">Cancel</button>
+            <button onclick="applyCustomRule()">Apply Format</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification Element -->
+<div id="toast">Text copied to clipboard!</div>
+
+<script>
+    // --- Selectors ---
+    const inputField = document.getElementById('TextInput');
+    const outputField = document.getElementById('TextOutput');
+    const charCountDisplay = document.getElementById('charCount');
+    const modal = document.getElementById('customModal');
+
+    // --- Live Character Count ---
+    inputField.addEventListener('input', () => {
+        const len = inputField.value.length;
+        charCountDisplay.textContent = `${len} character${len !== 1 ? 's' : ''}`;
+    });
+
+    // --- Button Highlighting Helper (Requirement 4) ---
+    function setActiveButton(btnElement) {
+        // Remove active class from all buttons
+        const allButtons = document.querySelectorAll('button');
+        allButtons.forEach(b => b.classList.remove('active'));
+        
+        // Add active class to clicked button
+        if(btnElement) {
+            btnElement.classList.add('active');
+        }
+    }
+
+    // --- Main Conversion Logic ---
+    function convert(type, btnElement) {
+        // Set Active State
+        setActiveButton(btnElement);
+
+        let text = inputField.value;
+        if (!text) {
+            showToast("Please enter some text first!", true);
+            return;
+        }
+
+        let result = '';
+
+        switch (type) {
+            case 'uppercase':
+                result = text.toUpperCase();
+                break;
+            case 'lowercase':
+                result = text.toLowerCase();
+                break;
+            case 'title':
+                result = toTitleCase(text);
+                break;
+            case 'sentence':
+                result = toSentenceCase(text);
+                break;
+            case 'camel':
+                result = toCamelCase(text);
+                break;
+            case 'pascal':
+                result = toPascalCase(text);
+                break;
+            case 'snake':
+                result = toSnakeCase(text);
+                break;
+            case 'kebab':
+                result = toKebabCase(text);
+                break;
+        }
+
+        outputField.value = result;
+        animateOutput();
+    }
+
+    // --- Custom Formatting Modal Logic (Requirement 1) ---
+    function openModal() {
+        modal.style.display = 'flex';
+    }
+
+    function closeModal() {
+        modal.style.display = 'none';
+    }
+
+    function applyCustomRule() {
+        const trigger = document.getElementById('ruleTrigger').value;
+        const scope = document.getElementById('ruleScope').value;
+        const action = document.getElementById('ruleAction').value;
+        
+        let text = inputField.value;
+
+        if(!trigger || !text) {
+            showToast("Input text and Trigger required", true);
+            return;
+        }
+
+        // Escape regex special characters in trigger
+        const escapedTrigger = trigger.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        
+        let result = text;
+
+        try {
+            if (scope === 'nextWord') {
+                // Look for trigger + whitespace + word
+                // Regex explanation: (Trigger)(Any Space)(Capture Word)
+                const regex = new RegExp(`(${escapedTrigger})(\\s+)(\\w+)`, 'g');
+                result = text.replace(regex, (match, p1, p2, p3) => {
+                    const transformed = action === 'upper' ? p3.toUpperCase() : p3.toLowerCase();
+                    return p1 + p2 + transformed;
+                });
+            } 
+            else if (scope === 'nextChar') {
+                // Look for trigger + optional whitespace + one char
+                const regex = new RegExp(`(${escapedTrigger})(\\s*)(.)`, 'g');
+                result = text.replace(regex, (match, p1, p2, p3) => {
+                    const transformed = action === 'upper' ? p3.toUpperCase() : p3.toLowerCase();
+                    return p1 + p2 + transformed;
+                });
+            }
+            else if (scope === 'currentWord') {
+                // Replace the trigger itself or the word containing the trigger
+                // For simplicity, we replace instances of the trigger string
+                const regex = new RegExp(escapedTrigger, 'g');
+                result = text.replace(regex, (match) => {
+                    return action === 'upper' ? match.toUpperCase() : match.toLowerCase();
+                });
+            }
+
+            outputField.value = result;
+            animateOutput();
+            closeModal();
+            showToast("Custom Format Applied!");
+            setActiveButton(null); // No standard button active
+        } catch (e) {
+            console.error(e);
+            showToast("Error applying rule", true);
+        }
+    }
+
+    // --- Helper Functions ---
+    function toTitleCase(str) {
+        return str.toLowerCase().replace(/\b\w/g, s => s.toUpperCase());
+    }
+
+    function toSentenceCase(str) {
+        const lower = str.toLowerCase();
+        return lower.replace(/(^\s*\w|[.!?]\s*\w)/g, function(c) {
+            return c.toUpperCase();
+        });
+    }
+
+    function cleanForCode(str) {
+        return str.replace(/[^a-zA-Z0-9\s-_]/g, '').replace(/[-_]/g, ' ');
+    }
+
+    function toCamelCase(str) {
+        return cleanForCode(str)
+            .toLowerCase()
+            .split(/\s+/)
+            .map((word, index) => {
+                if (index === 0) return word;
+                return word.charAt(0).toUpperCase() + word.slice(1);
+            })
+            .join('');
+    }
+
+    function toPascalCase(str) {
+        return cleanForCode(str)
+            .toLowerCase()
+            .split(/\s+/)
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join('');
+    }
+
+    function toSnakeCase(str) {
+        return cleanForCode(str).trim().toLowerCase().replace(/\s+/g, '_');
+    }
+
+    function toKebabCase(str) {
+        return cleanForCode(str).trim().toLowerCase().replace(/\s+/g, '-');
+    }
+
+    function animateOutput() {
+        outputField.style.borderColor = 'var(--primary-color)';
+        setTimeout(() => {
+            outputField.style.borderColor = '#ddd';
+        }, 300);
+    }
+
+    // --- Utilities (Requirements 2 & 3 Fixed) ---
+
+    function copyToClipboard() {
+        const text = outputField.value;
+        if (!text) {
+            showToast("Nothing to copy!", true);
+            return;
+        }
+
+        // Method 1: Modern API (Works on localhost or HTTPS)
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("Copied to Clipboard!");
+            }).catch(err => {
+                console.error('Async: Could not copy text: ', err);
+                fallbackCopy(text);
+            });
+        } else {
+            // Method 2: Fallback for older browsers or HTTP
+            fallbackCopy(text);
+        }
+    }
+
+    function fallbackCopy(text) {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        
+        // Ensure it's not visible but part of DOM
+        textArea.style.position = "fixed";
+        textArea.style.left = "-9999px";
+        document.body.appendChild(textArea);
+        
+        textArea.focus();
+        textArea.select();
+        
+        try {
+            const successful = document.execCommand('copy');
+            if(successful) showToast("Copied to Clipboard!");
+            else showToast("Copy failed", true);
+        } catch (err) {
+            console.error('Fallback: Oops, unable to copy', err);
+            showToast("Copy not supported", true);
+        }
+        
+        document.body.removeChild(textArea);
+    }
+
+    function downloadText() {
+        const text = outputField.value;
+        if (!text) {
+            showToast("Nothing to download!", true);
+            return;
+        }
+
+        // Create a blob (more robust than data URI)
+        const blob = new Blob([text], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        
+        const element = document.createElement('a');
+        element.href = url;
+        element.download = 'converted_text.txt';
+        
+        document.body.appendChild(element);
+        element.click();
+        
+        // Cleanup
+        document.body.removeChild(element);
+        URL.revokeObjectURL(url);
+    }
+
+    function clearAll() {
+        inputField.value = '';
+        outputField.value = '';
+        charCountDisplay.textContent = '0 characters';
+        setActiveButton(null);
+    }
+
+    function showToast(message, isError = false) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.style.backgroundColor = isError ? "#d32f2f" : "#333";
+        toast.className = "show";
+        setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+    }
+</script>
+
+</body>
+</html>
